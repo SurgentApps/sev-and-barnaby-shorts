@@ -1,4 +1,6 @@
 import json
+import re
+import unicodedata
 import textwrap
 import base64
 import os
