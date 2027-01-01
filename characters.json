@@ -12,7 +12,7 @@
     "visual_prompt":
         "a scruffy plump grey London pigeon with thick dark expressive eyebrows, "
         "heavy half-closed eyelids, wearing a tiny crumpled tweed scarf, no glasses, "
-        "standing on a rainy brick ledge, bold 2D cartoon character"
+        "standing on a rainy brick ledge, bold 2D cartoon character",
   "seed": 88302,
 "voice": "en-GB-RyanNeural",
 "speech_rate": "-2%"
