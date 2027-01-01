@@ -71,12 +71,26 @@ def generate_scene_image(char_key: str, char_info: dict, action_note: str, index
     seed = char_info["seed"] + index
     url = (
         f"https://image.pollinations.ai/prompt/{encoded}"
-        f"?width=1080&height=1920&seed={seed}&nologo=true"
+        f"?width=1080&height=1920&seed={seed}&model=flux&nologo=true"
     )
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        out_path.write_bytes(resp.read())
-    return out_path
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            out_path.write_bytes(resp.read())
+            return out_path
+    except Exception as e:
+        print(f"Image API failed ({e}); creating fallback background for {char_key}.")
+        bg_color = "#1f3b5c" if char_key == "sev" else "#4a2c2a"
+        cmd = [
+            "ffmpeg", "-y",
+            "-f", "lavfi",
+            "-i", f"color=c={bg_color}:s=1080x1920:d=1",
+            "-frames:v", "1",
+            str(out_path),
+        ]
+        subprocess.run(cmd, check=True)
+        return out_path
+
 
 
 def generate_voice(line: str, voice: str, rate: str, index: int) -> Path:
