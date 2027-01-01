@@ -36,7 +36,12 @@ def fetch_trending_topic() -> str:
 def generate_script(topic: str, characters: dict) -> dict:
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     prompt = f"""
-You are writing a 35-50 second YouTube Short script featuring TWO recurring characters:
+Write a fast, punchy 35-45 second dialogue between Sev (overly dramatic, neurotic retro robot) and Barnaby (blunt, sarcastic, tired London pigeon) reacting to today's topic: {topic}.
+Rules:
+- Open with an immediate absurd claim or interruption in the very first line (no greetings).
+- Keep every line under 14 words so captions stay punchy and readable.
+- Give every scene a specific, exaggerated facial expression in action_note (e.g., "jaw dropped in pure panic", "unimpressed side-eye glare", "smug squint", "frantic waving arms").
+:
 1. sev: {characters["sev"]["name"]} — {characters["sev"]["role"]}
 2. barnaby: {characters["barnaby"]["name"]} — {characters["barnaby"]["role"]}
 
