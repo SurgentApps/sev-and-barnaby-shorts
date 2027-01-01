@@ -2,7 +2,7 @@
   "sev": {
     "name": "UNIT-7 (Sev)",
     "role": "Overdramatic retro desk robot who misinterprets human trends as epic crises",
-    "visual_prompt": "Stylized 3D animated short film frame, chunky retro 1980s cream-white desk robot with oversized round black CRT screen face showing glowing cyan expressive eyes, tiny brass antenna on top, small crooked red bowtie, stubby mechanical arms, sitting on a cluttered wooden desk with warm cozy studio lighting, vibrant colors, crisp focus, vertical 9:16 composition",
+    "visual_prompt": "chunky retro 1980s cream-white desk robot with oversized round black CRT screen face showing glowing cyan expressive eyes, tiny brass antenna on top, small crooked red bowtie, stubby mechanical arms, sitting on a cluttered wooden desk",
     "seed": 40719,
     "voice": "en-US-GuyNeural",
     "speech_rate": "+8%"
@@ -10,7 +10,7 @@
   "barnaby": {
     "name": "Barnaby",
     "role": "Deadpan, unimpressed London pigeon with dry British sarcasm",
-    "visual_prompt": "a scruffy plump grey London pigeon with thick dark expressive eyebrows, heavy half-closed eyelids, wearing a tiny crumpled tweed scarf, no glasses, standing on a rainy brick ledge, bold 2D cartoon character",
+    "visual_prompt": "scruffy plump grey London pigeon with thick dark expressive eyebrows, heavy half-closed eyelids, wearing a tiny crumpled tweed scarf, no glasses, standing on a rainy brick ledge",
     "seed": 88302,
     "voice": "en-GB-RyanNeural",
     "speech_rate": "-2%"
