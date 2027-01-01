@@ -1,4 +1,5 @@
 import json
+import textwrap
 import base64
 import os
 import re
@@ -150,16 +151,17 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     frames = int(dur * 30)
     zoom_expr = "min(zoom+0.0008,1.12)" if index % 2 == 0 else "if(eq(on,1),1.12,max(zoom-0.0008,1.0))"
 
-    # Write caption to a file so apostrophes, colons, and quotes never break FFmpeg
+    # Wrap text so long lines stack cleanly inside the 960px box instead of clipping
+    wrapped = "\n".join(textwrap.wrap(caption.strip(), width=26))
     caption_file = WORK_DIR / f"caption_{index:02d}.txt"
-    caption_file.write_text(caption[:90].replace("\n", " "), encoding="utf-8")
+    caption_file.write_text(wrapped, encoding="utf-8")
 
     vf = (
         f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30,"
-        f"drawbox=x=60:y=1480:w=960:h=220:color=black@0.55:t=fill,"
-        f"drawtext=textfile='{caption_file}':fontcolor=white:fontsize=42:"
-        f"x=(w-text_w)/2:y=1565:line_spacing=10"
+        f"drawbox=x=60:y=1400:w=960:h=340:color=black@0.65:t=fill,"
+        f"drawtext=textfile='{caption_file}':fontcolor=white:fontsize=46:"
+        f"x=(w-text_w)/2:y=1400+(340-text_h)/2:line_spacing=14"
     )
     cmd = [
         "ffmpeg", "-y",
