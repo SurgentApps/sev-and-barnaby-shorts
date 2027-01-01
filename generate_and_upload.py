@@ -68,7 +68,9 @@ Include 5 to 7 alternating lines between sev and barnaby.
 
 def generate_scene_image(char_key: str, char_info: dict, action_note: str, index: int) -> Path:
     out_path = WORK_DIR / f"scene_{index:02d}.png"
-    style = "bold 2D animated series style, vibrant cel-shaded illustration, expressive comic framing, dramatic lighting"
+    style = "bold 2D animated TV series style, vibrant cel-shaded illustration, "
+    "highly exaggerated expressive facial reaction, dynamic close-up framing, "
+    "vertical 9:16 composition, dramatic lighting, no text, no speech bubbles"
     full_prompt = f"{char_info['visual_prompt']}, {action_note}, {style}"
 
     account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
