@@ -7,12 +7,12 @@
     "voice": "en-US-GuyNeural",
     "speech_rate": "+8%"
   },
-  "barnaby": {
-    "name": "Barnaby",
-    "role": "Deadpan, unimpressed London pigeon with dry British sarcasm",
-    "visual_prompt": "Stylized 3D animated short film frame, plump scruffy grey city pigeon with subtle green iridescent neck feathers, wearing a tiny knitted mustard-yellow scarf and a miniature brass monocle over one unimpressed amber eye, perched on a slightly weathered brick windowsill overlooking a soft blurred city, warm cozy studio lighting, vibrant colors, crisp focus, vertical 9:16 composition",
-    "seed": 88302,
-    "voice": "en-GB-RyanNeural",
-    "speech_rate": "-2%"
-  }
+"barnaby": {
+    "visual_prompt": (
+        "a scruffy, plump grey London pigeon with thick dark expressive eyebrows, "
+        "heavy half-closed eyelids, wearing a tiny crumpled tweed scarf, no glasses, "
+        "standing on a rainy brick ledge, bold 2D cartoon character"
+    ),
+    ...
 }
+
