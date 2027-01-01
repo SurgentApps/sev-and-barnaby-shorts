@@ -56,7 +56,7 @@ Return ONLY valid JSON with this exact structure:
 Include 5 to 7 alternating lines between sev and barnaby.
 """
     resp = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     text = resp.text.strip()
