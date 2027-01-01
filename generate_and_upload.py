@@ -168,17 +168,20 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     zoom_expr = "min(zoom+0.0008,1.12)" if index % 2 == 0 else "if(eq(on,1),1.12,max(zoom-0.0008,1.0))"
 
     cleaned = clean_caption_text(caption)
-    wrapped = "\n".join(textwrap.wrap(cleaned, width=26))
+    wrapped = "\n".join(line.strip() for line in textwrap.wrap(cleaned, width=26))
     caption_file = WORK_DIR / f"caption_{index:02d}.txt"
-    caption_file.write_text(wrapped, encoding="utf-8")
+    with open(caption_file, "w", encoding="utf-8", newline="\n") as f:
+     f.write(wrapped.replace("\r", "").strip())
 
     vf = (
         f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30,"
         f"drawbox=x=60:y=1400:w=960:h=340:color=black@0.65:t=fill,"
         f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile='{caption_file}':fontcolor=white:fontsize=46:"
+        f"textfile='{caption_file}':expansion=none:fontcolor=white:fontsize=46:"
         f"x=(w-text_w)/2:y=1400+(340-text_h)/2:line_spacing=14"
+    )
+
     )
     cmd = [
         "ffmpeg", "-y",
