@@ -1,4 +1,5 @@
 import json
+import base64
 import os
 import re
 import subprocess
@@ -66,20 +67,37 @@ Include 5 to 7 alternating lines between sev and barnaby.
 
 def generate_scene_image(char_key: str, char_info: dict, action_note: str, index: int) -> Path:
     out_path = WORK_DIR / f"scene_{index:02d}.png"
-    full_prompt = f"{char_info['visual_prompt']}, {action_note}"
-    encoded = urllib.parse.quote(full_prompt)
-    seed = char_info["seed"] + index
-    url = (
-        f"https://image.pollinations.ai/prompt/{encoded}"
-        f"?width=1080&height=1920&seed={seed}&model=flux&nologo=true"
+    style = "bold 2D animated series style, vibrant cel-shaded illustration, expressive comic framing, dramatic lighting"
+    full_prompt = f"{char_info['visual_prompt']}, {action_note}, {style}"
+
+    account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    api_token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+
+    payload = json.dumps({
+        "prompt": full_prompt[:2000],
+        "steps": 4,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_token}",
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0",
+        },
+        method="POST",
     )
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
-            out_path.write_bytes(resp.read())
-            return out_path
+            data = json.loads(resp.read().decode("utf-8"))
+        b64_image = data["result"]["image"]
+        out_path.write_bytes(base64.b64decode(b64_image))
+        print(f"Generated scene {index} with Cloudflare FLUX.")
+        return out_path
     except Exception as e:
-        print(f"Image API failed ({e}); creating fallback background for {char_key}.")
+        print(f"Cloudflare image API failed ({e}); creating fallback background for {char_key}.")
         bg_color = "#1f3b5c" if char_key == "sev" else "#4a2c2a"
         cmd = [
             "ffmpeg", "-y",
@@ -90,6 +108,7 @@ def generate_scene_image(char_key: str, char_info: dict, action_note: str, index
         ]
         subprocess.run(cmd, check=True)
         return out_path
+
 
 
 
