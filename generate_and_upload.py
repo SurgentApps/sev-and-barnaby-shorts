@@ -1,11 +1,10 @@
-import json
-import re
-import unicodedata
-import textwrap
 import base64
+import json
 import os
 import re
 import subprocess
+import textwrap
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -43,7 +42,7 @@ Rules:
 - Open with an immediate absurd claim or interruption in the very first line (no greetings).
 - Keep every line under 14 words so captions stay punchy and readable.
 - Give every scene a specific, exaggerated facial expression in action_note (e.g., "jaw dropped in pure panic", "unimpressed side-eye glare", "smug squint", "frantic waving arms").
-:
+
 1. sev: {characters["sev"]["name"]} — {characters["sev"]["role"]}
 2. barnaby: {characters["barnaby"]["name"]} — {characters["barnaby"]["role"]}
 
@@ -75,9 +74,11 @@ Include 5 to 7 alternating lines between sev and barnaby.
 
 def generate_scene_image(char_key: str, char_info: dict, action_note: str, index: int) -> Path:
     out_path = WORK_DIR / f"scene_{index:02d}.png"
-    style = "stylized 3D animated short film frame, Pixar-inspired tactile materials, "
-    "expressive character acting, vertical 9:16 composition, dramatic lighting, "
-    "no text, no speech bubbles, no watermarks"
+    style = (
+        "stylized 3D animated short film frame, Pixar-inspired tactile materials, "
+        "expressive character acting, vertical 9:16 composition, dramatic lighting, "
+        "no text, no speech bubbles, no watermarks"
+    )
     full_prompt = f"{char_info['visual_prompt']}, {action_note}, {style}"
 
     account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
@@ -118,8 +119,6 @@ def generate_scene_image(char_key: str, char_info: dict, action_note: str, index
         ]
         subprocess.run(cmd, check=True)
         return out_path
-
-
 
 
 def generate_voice(line: str, voice: str, rate: str, index: int) -> Path:
@@ -171,17 +170,16 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     wrapped = "\n".join(line.strip() for line in textwrap.wrap(cleaned, width=26))
     caption_file = WORK_DIR / f"caption_{index:02d}.txt"
     with open(caption_file, "w", encoding="utf-8", newline="\n") as f:
-     f.write(wrapped.replace("\r", "").strip())
+        f.write(wrapped.replace("\r", "").strip())
 
+    caption_path = caption_file.as_posix()
     vf = (
         f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30,"
         f"drawbox=x=60:y=1400:w=960:h=340:color=black@0.65:t=fill,"
         f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile='{caption_file}':expansion=none:fontcolor=white:fontsize=46:"
+        f"textfile='{caption_path}':expansion=none:fontcolor=white:fontsize=46:"
         f"x=(w-text_w)/2:y=1400+(340-text_h)/2:line_spacing=14"
-    )
-
     )
     cmd = [
         "ffmpeg", "-y",
@@ -194,7 +192,6 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
         str(out_path),
     ]
     subprocess.run(cmd, check=True)
-
 
 
 def concat_clips(clip_paths: list[Path], final_path: Path) -> None:
