@@ -9,6 +9,9 @@ on:
 
 permissions:
   contents: read
+concurrency:
+  group: sev-barnaby-shorts
+  cancel-in-progress: false
 
 jobs:
   build-and-upload:
