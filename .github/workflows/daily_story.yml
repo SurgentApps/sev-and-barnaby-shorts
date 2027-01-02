@@ -2,7 +2,9 @@ name: Daily Sev & Barnaby Short
 
 on:
   schedule:
-    - cron: "0 12 * * *" # Runs daily at 12:00 UTC
+    - cron: "0 8 * * *"    # 08:00 UTC
+    - cron: "0 14 * * *"   # 14:00 UTC
+    - cron: "0 20 * * *"   # 20:00 UTC
   workflow_dispatch: # Adds a manual "Run workflow" button for testing
 
 permissions:
