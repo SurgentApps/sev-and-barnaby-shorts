@@ -22,6 +22,23 @@ WORK_DIR.mkdir(exist_ok=True)
 
 TOPIC_HISTORY_FILE = WORK_DIR / "used_topics.json"
 
+SHAKE_KEYWORDS = (
+    "panic", "panicking", "frantic", "meltdown", "shock", "shocked",
+    "scream", "screaming", "alarm", "chaos", "explode", "exploding",
+    "jaw dropped", "waving", "trembling", "freaking",
+)
+
+
+def should_shake(line: str, action_note: str) -> bool:
+    combined = f"{action_note} {line}".lower()
+    if any(word in combined for word in SHAKE_KEYWORDS):
+        return True
+    if combined.count("!") >= 2:
+        return True
+    words = [w.strip(".,!?\"'") for w in line.split() if len(w) >= 4]
+    caps_words = sum(1 for w in words if w.isupper())
+    return caps_words >= 2
+
 
 def load_used_topics() -> list[str]:
     if not TOPIC_HISTORY_FILE.exists():
@@ -226,12 +243,24 @@ def render_caption_png(caption: str, out_png: Path) -> None:
     img.save(out_png)
 
 
-def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, index: int) -> None:
+def build_clip(
+    img_path: Path,
+    audio_path: Path,
+    caption: str,
+    out_path: Path,
+    index: int,
+    action_note: str = "",
+) -> None:
     dur = max(get_audio_duration(audio_path), 1.5)
     frames = int(dur * 30)
     zoom_expr = "min(zoom+0.0016,1.16)" if index % 2 == 0 else "if(eq(on,1),1.16,max(zoom-0.0016,1.0))"
-    shake_x = "(iw-iw/zoom)/2 + sin(on*1.4)*14" if index % 2 == 0 else "(iw-iw/zoom)/2 + cos(on*1.1)*10"
-    shake_y = "(ih-ih/zoom)/2 + cos(on*1.7)*12"
+
+    if should_shake(caption, action_note):
+        shake_x = "(iw-iw/zoom)/2 + sin(on*1.4)*14" if index % 2 == 0 else "(iw-iw/zoom)/2 + cos(on*1.1)*10"
+        shake_y = "(ih-ih/zoom)/2 + cos(on*1.7)*12"
+    else:
+        shake_x = "(iw-iw/zoom)/2"
+        shake_y = "(ih-ih/zoom)/2"
 
     caption_png = WORK_DIR / f"caption_{index:02d}.png"
     render_caption_png(caption, caption_png)
@@ -319,7 +348,14 @@ def main() -> None:
         img_path = generate_scene_image(char_key, char_info, scene.get("action_note", ""), i)
         audio_path = generate_voice(scene["line"], char_info["voice"], char_info["speech_rate"], i)
         clip_path = WORK_DIR / f"clip_{i:02d}.mp4"
-        build_clip(img_path, audio_path, scene["line"], clip_path, i)
+        build_clip(
+            img_path,
+            audio_path,
+            scene["line"],
+            clip_path,
+            i,
+            action_note=scene.get("action_note", ""),
+        )
         clips.append(clip_path)
 
     final_video = WORK_DIR / "short_final.mp4"
@@ -331,4 +367,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
