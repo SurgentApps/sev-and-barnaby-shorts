@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
 
 from google import genai
 from google.oauth2.credentials import Credentials
