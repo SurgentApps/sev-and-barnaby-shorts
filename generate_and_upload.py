@@ -263,10 +263,13 @@ def concat_clips(clip_paths: list[Path], final_path: Path) -> None:
         "ffmpeg", "-y",
         "-f", "concat", "-safe", "0",
         "-i", str(list_file),
-        "-c", "copy",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+        "-movflags", "+faststart",
         str(final_path),
     ]
     subprocess.run(cmd, check=True)
+
 
 
 def upload_to_youtube(video_path: Path, meta: dict) -> str:
