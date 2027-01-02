@@ -185,8 +185,46 @@ def escape_ffmpeg_text(text: str) -> str:
 def clean_caption_text(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
     text = text.replace("—", "-").replace("–", "-")
-    text = re.sub(r"[^\x20-\x7E\n]", "", text)
+    text = text.encode("ascii", "ignore").decode("ascii")
     return " ".join(text.split())
+
+
+def render_caption_png(caption: str, out_png: Path) -> None:
+    width, height = 1080, 1920
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    try:
+        font = ImageFont.truetype(font_path, 46)
+    except OSError:
+        font = ImageFont.load_default()
+
+    cleaned = clean_caption_text(caption)
+    lines = [line.strip() for line in textwrap.wrap(cleaned, width=26)] or [""]
+
+    line_spacing = 14
+    bbox_sample = draw.textbbox((0, 0), "Ag", font=font)
+    line_h = max(bbox_sample[3] - bbox_sample[1], 46)
+    total_h = len(lines) * line_h + (len(lines) - 1) * line_spacing
+
+    box_x, box_y, box_w, box_h = 60, 1400, 960, 340
+    draw.rounded_rectangle(
+        [box_x, box_y, box_x + box_w, box_y + box_h],
+        radius=24,
+        fill=(0, 0, 0, 166),
+    )
+
+    y = box_y + (box_h - total_h) // 2
+    for line in lines:
+        bbox = draw.textbbox((0, 0), line, font=font)
+        line_w = bbox[2] - bbox[0]
+        x = (width - line_w) // 2
+        draw.text((x + 2, y + 2), line, font=font, fill=(0, 0, 0, 220))
+        draw.text((x, y), line, font=font, fill=(255, 255, 255, 255))
+        y += line_h + line_spacing
+
+    img.save(out_png)
 
 
 def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, index: int) -> None:
@@ -194,32 +232,28 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     frames = int(dur * 30)
     zoom_expr = "min(zoom+0.0008,1.12)" if index % 2 == 0 else "if(eq(on,1),1.12,max(zoom-0.0008,1.0))"
 
-    cleaned = clean_caption_text(caption)
-    wrapped = "\n".join(line.strip() for line in textwrap.wrap(cleaned, width=26))
-    caption_file = WORK_DIR / f"caption_{index:02d}.txt"
-    with open(caption_file, "w", encoding="utf-8", newline="\n") as f:
-        f.write(wrapped.replace("\r", "").strip())
+    caption_png = WORK_DIR / f"caption_{index:02d}.png"
+    render_caption_png(caption, caption_png)
 
-    caption_path = caption_file.as_posix()
-    vf = (
-        f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-        f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30,"
-        f"drawbox=x=60:y=1400:w=960:h=340:color=black@0.65:t=fill,"
-        f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-        f"textfile='{caption_path}':expansion=none:fontcolor=white:fontsize=46:"
-        f"x=(w-text_w)/2:y=1400+(340-text_h)/2:line_spacing=14"
+    filter_complex = (
+        f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+        f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30[bg];"
+        f"[bg][2:v]overlay=0:0:shortest=1[v]"
     )
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-i", str(img_path),
         "-i", str(audio_path),
-        "-vf", vf,
+        "-i", str(caption_png),
+        "-filter_complex", filter_complex,
+        "-map", "[v]", "-map", "1:a",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
         "-c:a", "aac", "-b:a", "192k",
         "-shortest",
         str(out_path),
     ]
     subprocess.run(cmd, check=True)
+
 
 
 def concat_clips(clip_paths: list[Path], final_path: Path) -> None:
