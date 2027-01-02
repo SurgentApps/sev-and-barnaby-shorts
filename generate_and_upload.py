@@ -238,7 +238,8 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     filter_complex = (
         f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30[bg];"
-        f"[bg][2:v]overlay=0:0:shortest=1[v]"
+        f"[2:v]loop=loop=-1:size=1:start=0,setpts=N/30/TB[cap];"
+        f"[bg][cap]overlay=0:0:shortest=1,format=yuv420p[v]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -248,11 +249,13 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
         "-filter_complex", filter_complex,
         "-map", "[v]", "-map", "1:a",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+        "-movflags", "+faststart",
         "-shortest",
         str(out_path),
     ]
     subprocess.run(cmd, check=True)
+
 
 
 
