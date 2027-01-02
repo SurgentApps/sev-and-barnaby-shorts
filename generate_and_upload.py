@@ -61,7 +61,6 @@ def fetch_trending_topic() -> str:
     return fallback
 
 
-
 def generate_script(topic: str, characters: dict) -> dict:
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     prompt = f"""
@@ -230,14 +229,16 @@ def render_caption_png(caption: str, out_png: Path) -> None:
 def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, index: int) -> None:
     dur = max(get_audio_duration(audio_path), 1.5)
     frames = int(dur * 30)
-    zoom_expr = "min(zoom+0.0008,1.12)" if index % 2 == 0 else "if(eq(on,1),1.12,max(zoom-0.0008,1.0))"
+    zoom_expr = "min(zoom+0.0016,1.16)" if index % 2 == 0 else "if(eq(on,1),1.16,max(zoom-0.0016,1.0))"
+    shake_x = "(iw-iw/zoom)/2 + sin(on*1.4)*14" if index % 2 == 0 else "(iw-iw/zoom)/2 + cos(on*1.1)*10"
+    shake_y = "(ih-ih/zoom)/2 + cos(on*1.7)*12"
 
     caption_png = WORK_DIR / f"caption_{index:02d}.png"
     render_caption_png(caption, caption_png)
 
     filter_complex = (
         f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-        f"zoompan=z='{zoom_expr}':d={frames}:s=1080x1920:fps=30[bg];"
+        f"zoompan=z='{zoom_expr}':x='{shake_x}':y='{shake_y}':d={frames}:s=1080x1920:fps=30[bg];"
         f"[2:v]loop=loop=-1:size=1:start=0,setpts=N/30/TB[cap];"
         f"[bg][cap]overlay=0:0:shortest=1,format=yuv420p[v]"
     )
@@ -257,8 +258,6 @@ def build_clip(img_path: Path, audio_path: Path, caption: str, out_path: Path, i
     subprocess.run(cmd, check=True)
 
 
-
-
 def concat_clips(clip_paths: list[Path], final_path: Path) -> None:
     list_file = WORK_DIR / "clips.txt"
     list_file.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths), encoding="utf-8")
@@ -272,7 +271,6 @@ def concat_clips(clip_paths: list[Path], final_path: Path) -> None:
         str(final_path),
     ]
     subprocess.run(cmd, check=True)
-
 
 
 def upload_to_youtube(video_path: Path, meta: dict) -> str:
@@ -333,3 +331,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
