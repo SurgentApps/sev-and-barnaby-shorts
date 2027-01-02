@@ -19,19 +19,46 @@ WORK_DIR = Path("build")
 WORK_DIR.mkdir(exist_ok=True)
 
 
+TOPIC_HISTORY_FILE = WORK_DIR / "used_topics.json"
+
+
+def load_used_topics() -> list[str]:
+    if not TOPIC_HISTORY_FILE.exists():
+        return []
+    try:
+        data = json.loads(TOPIC_HISTORY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def save_used_topic(topic: str) -> None:
+    history = load_used_topics()
+    if topic not in history:
+        history.append(topic)
+    TOPIC_HISTORY_FILE.write_text(json.dumps(history[-20:], indent=2), encoding="utf-8")
+
+
 def fetch_trending_topic() -> str:
     url = "https://trends.google.com/trending/rss?geo=GB"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    used = {t.lower() for t in load_used_topics()}
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             xml_data = resp.read()
         root = ET.fromstring(xml_data)
-        item = root.find("./channel/item/title")
-        if item is not None and item.text:
-            return item.text.strip()
+        for item in root.findall("./channel/item/title"):
+            if item is not None and item.text:
+                candidate = item.text.strip()
+                if candidate.lower() not in used:
+                    save_used_topic(candidate)
+                    return candidate
     except Exception as e:
         print(f"Trend fetch fallback due to: {e}")
-    return "AI robots trying to understand human coffee orders"
+    fallback = "AI robots trying to understand human coffee orders"
+    save_used_topic(fallback)
+    return fallback
+
 
 
 def generate_script(topic: str, characters: dict) -> dict:
